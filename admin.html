@@ -1,0 +1,49 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="style.css"><link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 32 32%22><rect width=%2232%22 height=%2232%22 rx=%228%22 fill=%22%235c1a2e%22/><text x=%2216%22 y=%2222%22 font-size=%2216%22 text-anchor=%22middle%22 fill=%22%23f7f0e4%22>BD</text></svg>">
+<title>Manage my website</title><meta name="robots" content="noindex">
+<body><div class="w" id="app"></div>
+<script src="https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js"></script><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script><script src="config.js"></script><script src="content.js"></script>
+<script>
+const F={profile:"name,tagline,headline,intro*,about*,availability,photo@,email,contact*",education:"title,institution,status,details*",skills:"name,category,level,description",certificates:"file@,name,issuer,date,skills,description*,credentialId,url",projects:"title,category,description*,skills,images+,link,date,status",interests:"name",socials:"platform,url,label,icon@,visible?",settings:"accent#,background#,about?,education?,skills?,certificates?,projects?,interests?,socials?,contact?,emptyProjects"};
+const NAMES={certificates:"Certificate",projects:"Project",skills:"Skill",socials:"Social Platform",education:"Education",interests:"Interest"};
+let c,tab="profile",dirty=false;
+const say=m=>$("#msg").textContent=m;
+const obj=(i)=>i<0?c[tab]:c[tab][i];
+function field(k,o,i){const t=k.slice(-1),n=/[*@+?#]/.test(t)?k.slice(0,-1):k,v=o[n]??"",a=`data-i="${i}" data-k="${n}"`;
+let h=t=="*"?`<textarea rows="4" ${a}>${esc(v)}</textarea>`:t=="?"?`<select ${a}>${["Yes","No"].map(x=>`<option ${v==x?"selected":""}>${x}</option>`).join("")}</select>`:t=="@"||t=="+"?`<input type="file" ${a} accept="image/*${n=="file"?",application/pdf":""}" ${t=="+"?"multiple":""}><small>${[].concat(v).filter(Boolean).length} uploaded</small> <button data-clear="${n}" data-i="${i}">Remove</button>`:n=="category"?`<input list="cats" ${a} value="${esc(v)}">`:`<input ${t=="#"?'type="color"':""} ${a} value="${esc(v)}">`;
+return`<label>${n}${t=="?"?" (show)":""}${h}</label>`}
+function draw(){const list=Array.isArray(c[tab]),f=F[tab].split(",");
+$("#app").innerHTML=`<h2>Manage my website</h2><nav>${Object.keys(F).map(k=>`<button data-tab="${k}">${k}</button>`).join("")}<button data-tab="backup">backup & password</button></nav><div style="position:sticky;top:0;background:var(--bg);padding:8px 0"><button id="save">Save draft</button><button id="prev">Save & preview</button><button id="pub">Publish</button><button id="out">Log out</button><div id="msg" role="status"></div></div><datalist id="cats">${[...new Set(c.skills.map(k=>k.category))].map(x=>`<option value="${esc(x)}">`).join("")}</datalist>`+
+(tab=="backup"?`<p><button id="exp">Download content backup</button><button id="zip">Download uploaded files</button></p><label>Restore from content backup<input type="file" id="imp" accept=".json"></label><label>New password (12+ characters)<input type="password" id="pw" autocomplete="new-password"></label><button id="setpw">Change password</button>`:
+list?`<button id="add">Add New ${NAMES[tab]}</button>`+c[tab].map((o,i)=>`<details class="card" ${o._open?"open":""}><summary>${esc(o.name||o.title||o.platform||"New entry")}</summary>${f.map(k=>field(k,o,i)).join("")}<button data-mv="-1" data-i="${i}">Move up</button><button data-mv="1" data-i="${i}">Move down</button><button data-del="${i}">Delete</button></details>`).join(""):f.map(k=>field(k,c[tab],-1)).join(""))}
+async function save(id){const{error}=await sb.from("site").upsert({id,data:c});if(error)throw error}
+async function upload(file){if(file.type.startsWith("image/")){const b=await createImageBitmap(file),r=Math.min(1,1600/Math.max(b.width,b.height)),cv=Object.assign(document.createElement("canvas"),{width:b.width*r,height:b.height*r});cv.getContext("2d").drawImage(b,0,0,cv.width,cv.height);file=await new Promise(z=>cv.toBlob(z,"image/webp",.85))}
+const ext=file.type.split("/")[1].replace("+xml",""),name=crypto.randomUUID()+"."+ext;const{error}=await sb.storage.from("media").upload(name,file);if(error)throw error;return sb.storage.from("media").getPublicUrl(name).data.publicUrl}
+function dl(blob,n){const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download=n;a.click()}
+document.addEventListener("input",e=>{const{i,k}=e.target.dataset;if(k&&e.target.type!="file"){obj(+i)[k]=e.target.value;dirty=true}});
+document.addEventListener("change",async e=>{const t=e.target;try{
+if(t.id=="imp"){const d=JSON.parse(await t.files[0].text());if(!d.profile||!d.settings)throw Error("This is not a portfolio backup");c=d;dirty=true;draw();say("Restored. Check it, then Publish.")}
+else if(t.type=="file"&&t.dataset.k){say("Uploading…");const o=obj(+t.dataset.i),u=[];for(const f of t.files)u.push(await upload(f));o[t.dataset.k]=t.multiple?[...(o[t.dataset.k]||[]),...u]:u[0];dirty=true;draw();say("Uploaded. Remember to Publish.")}}catch(x){say("Could not upload or restore: "+x.message)}});
+document.addEventListener("click",async e=>{const b=e.target.closest("button");if(!b||!c)return;const d=b.dataset,id=b.id;try{
+if(id=="login")return;
+if(d.tab){tab=d.tab;draw()}
+else if(id=="add"){c[tab].push(tab=="socials"?{visible:"Yes",_open:1}:{_open:1});dirty=true;draw()}
+else if(d.del){if(confirm("Delete this entry?")){c[tab].splice(+d.del,1);dirty=true;draw()}}
+else if(d.mv){const l=c[tab],i=+d.i,j=i+ +d.mv;if(l[j]){[l[i],l[j]]=[l[j],l[i]];dirty=true;draw()}}
+else if(d.clear){obj(+d.i)[d.clear]="";dirty=true;draw()}
+else if(id=="save"){await save("draft");dirty=false;say("Draft saved.")}
+else if(id=="prev"){const w=open("","_blank");await save("draft");dirty=false;if(w)w.location="index.html?preview";say("Draft saved.")}
+else if(id=="pub"){await save("draft");await save("live");dirty=false;say("Published!")}
+else if(id=="out"){await sb.auth.signOut();location.reload()}
+else if(id=="exp")dl(new Blob([JSON.stringify(c)]),"portfolio-backup.json");
+else if(id=="setpw"){const v=$("#pw").value;if(v.length<12)return say("Use at least 12 characters.");const{error}=await sb.auth.updateUser({password:v});say(error?error.message:"Password changed.")}
+else if(id=="zip"){say("Preparing…");const z=new JSZip(),{data,error}=await sb.storage.from("media").list("",{limit:1000});if(error)throw error;for(const f of data){const r=await sb.storage.from("media").download(f.name);if(r.error)throw r.error;z.file(f.name,r.data)}dl(await z.generateAsync({type:"blob"}),"uploads.zip");say("Downloaded.")}
+}catch(x){say("Something went wrong: "+x.message)}});
+onbeforeunload=e=>{if(dirty)e.preventDefault()};
+async function start(){if(!sb){$("#app").innerHTML="<h2>Almost there</h2><p>Add your Supabase details to config.js (see README).</p>";return}
+const{data:{session}}=await sb.auth.getSession();
+if(!session){$("#app").innerHTML=`<form id="f" style="max-width:380px;margin:40px auto"><h2>Owner login</h2><label>Email<input type="email" id="em" required></label><label>Password<input type="password" id="ps" required></label><button id="login">Log in</button><p id="msg" role="alert"></p></form>`;$("#f").onsubmit=async e=>{e.preventDefault();const{error}=await sb.auth.signInWithPassword({email:$("#em").value,password:$("#ps").value});error?say(error.message):start()};return}
+const{data,error}=await sb.from("site").select("data").eq("id","draft").maybeSingle();
+if(error){$("#app").textContent="Could not load: "+error.message;return}
+c=data?data.data:structuredClone(D);draw()}
+start();
+</script>

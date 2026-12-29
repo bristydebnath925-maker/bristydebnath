@@ -1,0 +1,27 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="style.css"><link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 32 32%22><rect width=%2232%22 height=%2232%22 rx=%228%22 fill=%22%235c1a2e%22/><text x=%2216%22 y=%2222%22 font-size=%2216%22 text-anchor=%22middle%22 fill=%22%23f7f0e4%22>BD</text></svg>">
+<title>Bristy Debnath | Portfolio</title>
+<meta name="description" content="Bristy Debnath: CS Executive candidate and BBA student. Open to global connections and remote opportunities.">
+<meta property="og:title" content="Bristy Debnath | Portfolio"><meta property="og:description" content="Building a foundation in business, governance and digital innovation."><meta property="og:type" content="website">
+<body><div class="w" id="app">Loading…</div><dialog id="box"><form method="dialog"><button>Close</button></form><img id="big" alt="Certificate"></dialog>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script><script src="config.js"></script><script src="content.js"></script>
+<script>
+(async()=>{let c=D;
+if(sb){const pre=location.search.includes("preview");const{data}=await sb.from("site").select("data").eq("id",pre?"draft":"live").maybeSingle();if(data)c=data.data}
+const p=c.profile,s=c.settings;
+document.documentElement.style.setProperty("--a",s.accent);document.documentElement.style.setProperty("--bg",s.background);
+const soc=c.socials.filter(x=>x.visible!="No"&&safe(x.url)).map(x=>`<a class="chip" href="${safe(x.url)}" target="_blank" rel="noopener">${x.icon?`<img class="ico" src="${safe(x.icon)}" alt="">`:""}${esc(x.label||x.platform)}</a>`).join("");
+const link=(u,t)=>safe(u)?`<a href="${safe(u)}" target="_blank" rel="noopener">${t}</a>`:"";
+const line=(...a)=>a.filter(Boolean).map(t=>`<div>${esc(t)}</div>`).join("");
+const sec={about:["About me",()=>`<p style="white-space:pre-line;max-width:68ch">${esc(p.about)}</p>`],
+education:["Education",()=>`<div class="time">${c.education.map(e=>`<h3>${esc(e.title)}</h3><p>${line(e.institution,e.status,e.details)}</p>`).join("")}</div>`],
+skills:["Skills and development",()=>`<div class="grid">${[...new Set(c.skills.map(k=>k.category))].map(g=>`<div class="card"><h3>${esc(g)}</h3>${c.skills.filter(k=>k.category==g).map(k=>`<span class="chip" title="${esc(k.description)}">${esc(k.name)}${k.level?" ("+esc(k.level)+")":""}</span>${k.description?`<small>${esc(k.description)}</small>`:""}`).join("")}</div>`).join("")}</div>`],
+certificates:["Certifications",()=>c.certificates.length?`<div class="grid">${c.certificates.map(x=>`<article class="card">${safe(x.file)?(/\.pdf$/i.test(x.file)?link(x.file,"Open certificate PDF"):`<img src="${safe(x.file)}" alt="${esc(x.name)} certificate" loading="lazy" tabindex="0" role="button" class="zoom">`):""}<h3>${esc(x.name)}</h3>${line(x.issuer,x.date,x.skills&&"Skills: "+x.skills,x.description,x.credentialId&&"ID: "+x.credentialId)}${link(x.url,"Verify credential")}</article>`).join("")}</div>`:"<p>Certificates will appear here soon.</p>"],
+projects:["Projects and practical work",()=>c.projects.length?`<div class="grid">${c.projects.map(x=>`<article class="card">${(x.images||[]).map(i=>`<img src="${safe(i)}" alt="${esc(x.title)} screenshot" loading="lazy" class="zoom" tabindex="0">`).join("")}<h3>${esc(x.title)}</h3>${line(x.category,x.status,x.date,x.description,x.skills)}${link(x.link,"View project")}</article>`).join("")}</div>`:`<p>${esc(s.emptyProjects)}</p>`],
+interests:["Personal interests",()=>c.interests.map(i=>`<span class="chip">${esc(i.name)}</span>`).join("")],
+socials:["Find me online",()=>soc],
+contact:["Contact",()=>`<p>${esc(p.contact)}</p><a class="btn" href="mailto:${esc(p.email)}">Email me</a><p>${esc(p.email)}</p>${soc}`]};
+const on=Object.keys(sec).filter(k=>s[k]!="No");
+$("#app").innerHTML=`<nav aria-label="Main">${on.map(k=>`<a href="#${k}">${sec[k][0]}</a>`).join("")}</nav><header class="hero"><div><h1>${esc(p.name)}</h1><h2>${esc(p.tagline)}</h2><p><b>${esc(p.headline)}</b></p><p>${esc(p.intro)}</p><p>${esc(p.availability)}</p><a class="btn" href="#contact">Contact me</a><div>${soc}</div></div>${safe(p.photo)?`<img class="photo" src="${safe(p.photo)}" alt="Portrait of ${esc(p.name)}">`:`<div class="photo" role="img" aria-label="Photo coming soon">BD</div>`}</header><main>${on.map(k=>`<section id="${k}"><h2>${sec[k][0]}</h2>${sec[k][1]()}</section>`).join("")}</main>`;
+const zoom=e=>{if(e.target.matches(".zoom")&&(e.type=="click"||e.key=="Enter")){$("#big").src=e.target.src;$("#box").showModal()}};
+onclick=onkeydown=zoom})();
+</script>
